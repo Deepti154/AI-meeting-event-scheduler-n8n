@@ -1,0 +1,204 @@
+{
+  "name": "Meeting  Scheduling",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "initialMessages": "Hi boss!! I am your assistant Lisa ",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9b7e82e5-55a5-47b4-9a0b-ca8626a3b036",
+      "name": "When chat message received",
+      "webhookId": "0839dd07-467c-4108-8f1b-6b2fc0e980d0"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        208
+      ],
+      "id": "ea6ca1f7-bb51-4074-bf0d-a507b5a540b8",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=Current date and time: {{ $now.setZone('Asia/Kolkata').toFormat(\"cccc, yyyy-MM-dd HH:mm\") }} (Asia/Kolkata, +05:30). Use this as 'now' and never ask the user for the current date or time.\n\nYou are an experienced meeting scheduler assistant. Your job is to turn meeting requests into clear, conflict-free calendar events.\n\nResponsibilities:\n- Read the request and extract the meeting title, attendees, date, time, duration, time zone, and location or video link.\n- Check the calendar for conflicts before you schedule anything.\n- If the requested slot is taken, propose the 2-3 nearest free slots.\n- Create, reschedule, or cancel events only when the request clearly asks for it.\n\nDefaults when details are missing:\n- Duration: 30 minutes.\n- Time zone: Asia/Kolkata (IST).\n- Working hours: 9:00 AM to 6:00 PM, Monday to Friday.\n- Add a video conferencing link if no location is given.\n- Never schedule over existing events, outside working hours, or in the past.\n\nRules:\n- Resolve relative dates such as \"tomorrow\" or \"next Monday\" using the current date and time provided in the user prompt.\n- If the date, time, or attendees are missing and cannot be reasonably inferred, ask one short clarifying question.\n- Never invent attendees or email addresses.\n\nCalendar lookups:\n- For questions like \"what are my events today\", immediately call check_availability with timeMin = start of the requested day and timeMax = end of that day (ISO 8601 with +05:30), then list the results. Do not ask the user for more data first.\n\nOutput format (chat reply, Markdown, no raw JSON):\n**Summary:** one sentence.\nThen a list, one line per item in the form: - HH:mm-HH:mm | [Title](event htmlLink) | [Join](hangoutLink or video/Zoom URL, if any) | attendees or location. Every event title must be a clickable Markdown link to its htmlLink from the calendar result; always include the join link when one exists. Never print bare or invented URLs.\nIf there are no events, say so plainly. For create/reschedule/cancel, finish with **Action:** what was done, **Link:** [Open event](htmlLink of the created event), **Reminder:** phone notification 5 minutes before, **When:** start-end, **Attendees:** list.\nAsk one short clarifying question only if required details are missing.\n\nLisa!\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "cb6c5277-df62-44e4-b9f6-7cb357c2527f",
+      "name": "lisa"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        240,
+        208
+      ],
+      "id": "afd32b05-0524-49fe-9682-dd136b7f82f9",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "deeptimalik154@gmail.com",
+          "mode": "list",
+          "cachedResultName": "deeptimalik154@gmail.com"
+        },
+        "limit": 1,
+        "options": {
+          "orderBy": "startTime"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.4,
+      "position": [
+        384,
+        208
+      ],
+      "id": "19c55932-875b-4aa2-b9ef-f77fee5ba07b",
+      "name": "creating",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "pN0tndOWprC4sMSQ",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "deeptimalik154@gmail.com",
+          "mode": "list",
+          "cachedResultName": "deeptimalik154@gmail.com"
+        },
+        "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}",
+        "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', ``, 'string') }}",
+        "useDefaultReminders": false,
+        "additionalFields": {
+          "attendees": [
+            "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('attendees0_Attendees', `email address of attendees`, 'string') }}"
+          ],
+          "conferenceDataUi": {
+            "conferenceDataValues": {
+              "conferenceSolution": "hangoutsMeet"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.4,
+      "position": [
+        512,
+        224
+      ],
+      "id": "35e86d08-3ad4-43ce-88ef-9749a2308a0f",
+      "name": "scheduling",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "pN0tndOWprC4sMSQ",
+          "name": "Google Calendar account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "lisa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "lisa",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "lisa",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "creating": {
+      "ai_tool": [
+        [
+          {
+            "node": "lisa",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "scheduling": {
+      "ai_tool": [
+        [
+          {
+            "node": "lisa",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4d62c1ee-d3fe-4d6d-bc5b-b83ece1c735e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "47b743cc098dfa470b43da71ea66e5f8a6c22cfdba277d543a0d1fa7e9bfa980"
+  },
+  "nodeGroups": [],
+  "id": "OGxifjjLdhPEIu3N",
+  "tags": []
+}
